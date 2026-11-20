@@ -31,6 +31,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Switch } from '@/components/ui/switch'
+import { PORTAL_NAV_ITEMS } from '@/features/portal/config'
 
 import {
   SettingsControlChildren,
@@ -57,6 +58,9 @@ const headerNavSchema = z.object({
   rankingsRequireAuth: z.boolean(),
   docs: z.boolean(),
   about: z.boolean(),
+  scenarios: z.boolean(),
+  faq: z.boolean(),
+  membership: z.boolean(),
 })
 
 type HeaderNavFormValues = z.infer<typeof headerNavSchema>
@@ -64,6 +68,7 @@ type HeaderNavFormValues = z.infer<typeof headerNavSchema>
 type HeaderNavigationSectionProps = {
   config: HeaderNavModulesConfig
   initialSerialized: string
+  portalEnabled: boolean
 }
 
 const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
@@ -95,11 +100,15 @@ const toFormValues = (config: HeaderNavModulesConfig): HeaderNavFormValues => ({
     config.about === undefined
       ? HEADER_NAV_DEFAULT.about
       : Boolean(config.about),
+  scenarios: config.scenarios,
+  faq: config.faq,
+  membership: config.membership,
 })
 
 export function HeaderNavigationSection({
   config,
   initialSerialized,
+  portalEnabled,
 }: HeaderNavigationSectionProps) {
   const { t } = useTranslation()
   const updateOption = useUpdateOption()
@@ -120,7 +129,10 @@ export function HeaderNavigationSection({
       home: values.home,
       console: values.console,
       docs: values.docs,
-      about: values.about,
+about: values.about,
+      scenarios: values.scenarios,
+      faq: values.faq,
+      membership: values.membership,
       pricing: {
         ...(config.pricing ?? HEADER_NAV_DEFAULT.pricing),
         enabled: values.pricingEnabled,
@@ -145,7 +157,12 @@ export function HeaderNavigationSection({
   }
 
   const resetToDefault = () => {
-    form.reset(toFormValues(HEADER_NAV_DEFAULT))
+    const defaults = toFormValues(HEADER_NAV_DEFAULT)
+    const current = form.getValues()
+    form.reset(portalEnabled
+      ? { ...defaults, console: current.console, about: current.about,
+          rankingsEnabled: current.rankingsEnabled, rankingsRequireAuth: current.rankingsRequireAuth }
+      : { ...defaults, scenarios: current.scenarios, faq: current.faq, membership: current.membership })
   }
 
   const simpleModules: Array<{
@@ -208,6 +225,24 @@ export function HeaderNavigationSection({
     },
   ]
 
+  const visibleSimpleModules = portalEnabled
+    ? PORTAL_NAV_ITEMS.flatMap(({ key, title }) =>
+        key === 'pricing'
+          ? []
+          : [{
+              key,
+              title: t(title),
+              description: simpleModules.find((module) => module.key === key)?.description,
+            }]
+      )
+    : simpleModules
+  const visibleAccessModules = portalEnabled
+    ? [{
+        ...accessModules[0],
+        title: t(PORTAL_NAV_ITEMS[1].title),
+      }]
+    : accessModules
+
   return (
     <SettingsSection title={t('Header navigation')}>
       <Form {...form}>
@@ -220,7 +255,7 @@ export function HeaderNavigationSection({
             saveLabel='Save navigation'
           />
           <div className='grid gap-4 md:grid-cols-2'>
-            {simpleModules.map((module) => (
+            {visibleSimpleModules.map((module) => (
               <FormField
                 key={module.key}
                 control={form.control}
@@ -245,7 +280,7 @@ export function HeaderNavigationSection({
           </div>
 
           <div className='grid gap-4 lg:grid-cols-2'>
-            {accessModules.map((module) => (
+            {visibleAccessModules.map((module) => (
               <SettingsControlGroup key={module.enabledKey}>
                 <FormField
                   control={form.control}

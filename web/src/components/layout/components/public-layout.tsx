@@ -16,12 +16,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import '@/features/home/components/portal-home.css'
+import { CustomerSupportProvider } from '@/features/portal/components/customer-support'
+import { usePortalConfig } from '@/features/portal/use-portal-config'
+import { cn } from '@/lib/utils'
+
 import type { TopNavLink } from '../types'
+import { Footer } from './footer'
 import { PublicHeader, type PublicHeaderProps } from './public-header'
 
 type PublicLayoutProps = {
   children: React.ReactNode
   showMainContainer?: boolean
+  showFooter?: boolean
+  portalLanding?: boolean
   navContent?: React.ReactNode
   headerProps?: Omit<PublicHeaderProps, 'navContent'>
   navLinks?: TopNavLink[]
@@ -33,26 +41,38 @@ type PublicLayoutProps = {
 }
 
 export function PublicLayout(props: PublicLayoutProps) {
+  const portal = usePortalConfig()
   return (
-    <div className='bg-background text-foreground relative min-h-svh overflow-x-clip'>
-      <PublicHeader
-        navContent={props.navContent}
-        navLinks={props.navLinks}
-        showThemeSwitch={props.showThemeSwitch}
-        showAuthButtons={props.showAuthButtons}
-        showNotifications={props.showNotifications}
-        logo={props.logo}
-        siteName={props.siteName}
-        {...props.headerProps}
-      />
+    <CustomerSupportProvider config={portal} landing={props.portalLanding}>
+      <div
+        className={cn(
+          'bg-background text-foreground relative min-h-svh overflow-x-clip',
+          props.portalLanding && 'token-land-page'
+        )}
+      >
+        <PublicHeader
+          portalLanding={props.portalLanding}
+          navContent={props.navContent}
+          navLinks={props.navLinks}
+          showThemeSwitch={props.showThemeSwitch}
+          showAuthButtons={props.showAuthButtons}
+          showNotifications={props.showNotifications}
+          logo={props.logo}
+          siteName={props.siteName}
+          {...props.headerProps}
+        />
 
-      {props.showMainContainer !== false ? (
-        <main className='container px-4 py-6 pt-20 md:px-4'>
-          {props.children}
-        </main>
-      ) : (
-        props.children
-      )}
-    </div>
+        {props.showMainContainer !== false ? (
+          <main className='container px-4 py-6 pt-20 md:px-4'>
+            {props.children}
+          </main>
+        ) : (
+          props.children
+        )}
+        {portal.enabled && props.showFooter !== false && (
+          <Footer portalLanding={props.portalLanding} />
+        )}
+      </div>
+    </CustomerSupportProvider>
   )
 }

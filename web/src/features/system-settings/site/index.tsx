@@ -25,6 +25,10 @@ import {
 } from './section-registry.tsx'
 
 const defaultSiteSettings: SiteSettings = {
+  'portal_setting.enabled': true,
+  'portal_setting.membership_url': '',
+  'portal_setting.telegram_url': '',
+  'portal_setting.wechat_group_qrcode': '',
   Notice: '',
   SystemName: 'New API',
   Logo: '',

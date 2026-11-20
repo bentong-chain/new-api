@@ -28,6 +28,7 @@ import { NoticeSection } from '../maintenance/notice-section'
 import { SidebarModulesSection } from '../maintenance/sidebar-modules-section'
 import type { SiteSettings } from '../types'
 import { createSectionRegistry } from '../utils/section-registry'
+import { PortalSettingsSection } from './portal-settings-section'
 
 const SITE_SECTIONS = [
   {
@@ -55,6 +56,22 @@ const SITE_SECTIONS = [
     ),
   },
   {
+    id: 'portal',
+    titleKey: 'Portal & Customer Support',
+    build: (settings: SiteSettings) => (
+      <PortalSettingsSection
+        defaultValues={{
+          portal_setting: {
+            enabled: settings['portal_setting.enabled'],
+            membership_url: settings['portal_setting.membership_url'],
+            telegram_url: settings['portal_setting.telegram_url'],
+            wechat_group_qrcode: settings['portal_setting.wechat_group_qrcode'],
+          },
+        }}
+      />
+    ),
+  },
+  {
     id: 'notice',
     titleKey: 'System Notice',
     build: (settings: SiteSettings) => (
@@ -71,6 +88,7 @@ const SITE_SECTIONS = [
         <HeaderNavigationSection
           config={headerNavConfig}
           initialSerialized={headerNavSerialized}
+          portalEnabled={settings['portal_setting.enabled']}
         />
       )
     },

@@ -66,6 +66,7 @@ function heightFor(uptime: number): string {
 }
 
 export function UptimeSparkline(props: UptimeSparklineProps) {
+  const { t } = useTranslation()
   const size = props.size ?? 'md'
   const showOverall = props.showOverall ?? true
 
@@ -90,7 +91,7 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
       <div
         className={cn('flex items-end', containerHeight, gap)}
         role='img'
-        aria-label={`30 day uptime ${overall.toFixed(2)}%`}
+        aria-label={`${t('Last 30 days uptime')}: ${formatUptimePct(overall)}`}
       >
         {props.series.map((day) => (
           <Tooltip key={day.date}>
@@ -120,7 +121,7 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
               <div>{formatUptimePct(day.uptime_pct)}</div>
               {day.outage_minutes > 0 && (
                 <div className='text-muted-foreground'>
-                  {day.outage_minutes} min outage
+                  {day.outage_minutes} {t('min downtime')}
                 </div>
               )}
             </TooltipContent>

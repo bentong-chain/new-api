@@ -36,6 +36,7 @@ import { useTranslation } from 'react-i18next'
 import { CopyButton } from '@/components/copy-button'
 import { StaticDataTable } from '@/components/data-table'
 import { sideDrawerContentClassName } from '@/components/drawer-layout'
+import { ErrorState } from '@/components/error-state'
 import { GroupBadge } from '@/components/group-badge'
 import { PublicLayout } from '@/components/layout'
 import { Button } from '@/components/ui/button'
@@ -55,6 +56,7 @@ import {
   formatUptimePct,
   getSuccessRateTextClass,
 } from '@/features/performance-metrics/lib/format'
+import { usePortalConfig } from '@/features/portal/use-portal-config'
 import { PluginIcon } from '@/features/task-plugins/components/plugin-icon'
 import { getLobeIcon } from '@/lib/lobe-icon'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -1624,6 +1626,7 @@ export function ModelDetailsDrawer(props: ModelDetailsDrawerProps) {
 
 export function ModelDetails() {
   const { t } = useTranslation()
+  const portal = usePortalConfig()
   const { modelId } = useParams({ from: '/pricing/$modelId/' })
   const search = useSearch({ from: '/pricing/$modelId/' })
   const navigate = useNavigate()
@@ -1635,6 +1638,8 @@ export function ModelDetails() {
     endpointMap,
     autoGroups,
     isLoading,
+    error,
+    refetch,
     priceRate,
     usdExchangeRate,
   } = usePricingData()
@@ -1653,7 +1658,7 @@ export function ModelDetails() {
 
   if (isLoading) {
     return (
-      <PublicLayout>
+      <PublicLayout portalLanding={portal.enabled}>
         <div className='mx-auto max-w-5xl px-4 sm:px-6'>
           <Skeleton className='mb-4 h-5 w-16' />
           <div className='space-y-2'>
@@ -1676,9 +1681,20 @@ export function ModelDetails() {
     )
   }
 
+  if (!model && error) {
+    return (
+      <PublicLayout portalLanding={portal.enabled}>
+        <ErrorState
+          title={t('Could not load models.')}
+          onRetry={() => void refetch()}
+        />
+      </PublicLayout>
+    )
+  }
+
   if (!model) {
     return (
-      <PublicLayout>
+      <PublicLayout portalLanding={portal.enabled}>
         <div className='mx-auto max-w-2xl px-4 text-center sm:px-6'>
           <h2 className='mb-1 text-base font-semibold'>
             {t('Model not found')}
@@ -1695,7 +1711,7 @@ export function ModelDetails() {
   }
 
   return (
-    <PublicLayout>
+    <PublicLayout portalLanding={portal.enabled}>
       <div className='mx-auto max-w-5xl px-4 sm:px-6'>
         <Button
           variant='ghost'
@@ -1704,7 +1720,7 @@ export function ModelDetails() {
           className='text-muted-foreground hover:text-foreground mb-4 h-auto gap-1 px-0 py-1 text-xs'
         >
           <ArrowLeft className='size-3.5' />
-          {t('Back')}
+          {t('Back to Models')}
         </Button>
 
         <ModelDetailsContent

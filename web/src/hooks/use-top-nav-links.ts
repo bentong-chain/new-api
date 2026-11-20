@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { portalNavigation, resolvePortalConfig } from '@/features/portal/config'
 import { useStatus } from '@/hooks/use-status'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
@@ -26,6 +27,7 @@ import { useAuthStore } from '@/stores/auth-store'
 export type TopNavLink = {
   title: string
   href: string
+  hash?: string
   disabled?: boolean
   requiresAuth?: boolean
   external?: boolean
@@ -43,7 +45,7 @@ export type TopNavLink = {
  *   about: true
  * }
  */
-export function useTopNavLinks(): TopNavLink[] {
+export function useTopNavLinks({ ignorePortalVisibility = false } = {}): TopNavLink[] {
   const { t } = useTranslation()
   const { status } = useStatus()
   const { auth } = useAuthStore()
@@ -59,6 +61,19 @@ export function useTopNavLinks(): TopNavLink[] {
   const docsLink: string | undefined = status?.docs_link as string | undefined
 
   const isAuthed = !!auth?.user
+
+  const portal = resolvePortalConfig(status?.portal)
+  if (portal.enabled) {
+    return portalNavigation(
+      portal,
+      {
+        enabled: modules.pricing.enabled,
+        requiresAuth: modules.pricing.requireAuth && !isAuthed,
+      },
+      docsLink,
+      ignorePortalVisibility ? undefined : modules
+    ).map((link) => ({ ...link, title: t(link.title) }))
+  }
 
   const links: TopNavLink[] = []
 

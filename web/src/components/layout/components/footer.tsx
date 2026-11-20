@@ -20,13 +20,20 @@ import { Link } from '@tanstack/react-router'
 import { Fragment, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
+import { portalPublicURL } from '@/features/portal/config'
+import { useCustomerSupport } from '@/features/portal/support-context'
+import { usePortalConfig } from '@/features/portal/use-portal-config'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { useTopNavLinks } from '@/hooks/use-top-nav-links'
 import { cn } from '@/lib/utils'
 
 interface FooterLink {
   text: string
   href: string
+  hash?: string
+  action?: 'contact'
 }
 
 interface FooterColumnProps {
@@ -40,6 +47,7 @@ interface FooterProps {
   columns?: FooterColumnProps[]
   copyright?: string
   className?: string
+  portalLanding?: boolean
 }
 
 const NEW_API_FOOTER_ATTRIBUTION_KEY = [
@@ -52,6 +60,21 @@ function FooterLinkItem(props: { link: FooterLink }) {
   const { t } = useTranslation()
   const isExternal = props.link.href.startsWith('http')
   const label = t(props.link.text)
+  const openSupport = useCustomerSupport()
+  if (props.link.action === 'contact') {
+    if (!openSupport) return null
+    return (
+      <Button
+        type='button'
+        variant='link'
+        aria-haspopup='dialog'
+        className='text-muted-foreground h-auto p-0 text-sm font-normal'
+        onClick={openSupport}
+      >
+        {label}
+      </Button>
+    )
+  }
 
   if (isExternal) {
     return (
@@ -69,6 +92,7 @@ function FooterLinkItem(props: { link: FooterLink }) {
   return (
     <Link
       to={props.link.href}
+      hash={props.link.hash}
       className='text-muted-foreground hover:text-foreground text-sm transition-colors duration-200'
     >
       {label}
@@ -161,6 +185,10 @@ export function Footer(props: FooterProps) {
   const displayLogo = systemLogo || props.logo || '/logo.png'
   const displayName = systemName || props.name || 'New API'
   const isDemoSiteMode = Boolean(demoSiteEnabled)
+  const portal = usePortalConfig()
+  const { status } = useStatus()
+  const navLinks = useTopNavLinks({ ignorePortalVisibility: true })
+  const documentationURL = portalPublicURL(status?.docs_link)
   const currentYear = new Date().getFullYear()
 
   const fallbackColumns = useMemo<FooterColumnProps[]>(
@@ -220,7 +248,50 @@ export function Footer(props: FooterProps) {
     [t]
   )
 
-  const displayColumns = props.columns ?? fallbackColumns
+  const portalColumns: FooterColumnProps[] = [
+    {
+      title: 'Products',
+      links: [
+        ...(props.portalLanding
+          ? [{ text: 'Models & Prices', href: '/', hash: 'models' }]
+          : navLinks
+              .filter((link) => link.href === '/pricing')
+              .map((link) => ({ text: 'Models & Pricing', href: link.href }))),
+        { text: 'Use Cases', href: '/', hash: 'scenarios' },
+      ],
+    },
+    {
+      title: 'Developers',
+      links: [
+        ...(documentationURL
+          ? [{ text: 'Integration Guides', href: documentationURL }]
+          : []),
+        { text: 'FAQ', href: '/', hash: 'faq' },
+      ],
+    },
+    {
+      title: 'About',
+      links: [
+        { text: 'About Us', href: '/about' },
+        ...(props.portalLanding || status?.user_agreement_enabled
+          ? [
+              {
+                text: props.portalLanding
+                  ? 'Terms of Service'
+                  : 'User Agreement',
+                href: '/user-agreement',
+              },
+            ]
+          : []),
+        ...(props.portalLanding || status?.privacy_policy_enabled
+          ? [{ text: 'Privacy Policy', href: '/privacy-policy' }]
+          : []),
+        { text: 'Contact Us', href: '#', action: 'contact' },
+      ],
+    },
+  ]
+  const displayColumns =
+    props.columns ?? (portal.enabled ? portalColumns : fallbackColumns)
 
   if (footerHtml) {
     return (
@@ -248,38 +319,90 @@ export function Footer(props: FooterProps) {
 
   return (
     <footer
-      className={cn('border-border/40 relative z-10 border-t', props.className)}
+      className={cn(
+        'border-border/40 relative z-10 border-t',
+        props.portalLanding && 'tl-footer',
+        props.className
+      )}
     >
-      <div className='mx-auto max-w-6xl px-6 py-12 md:py-16'>
-        <div className='flex flex-col justify-between gap-10 md:flex-row md:gap-16'>
+      <div
+        className={
+          props.portalLanding
+            ? 'tl-wrap'
+            : 'mx-auto max-w-6xl px-6 py-12 md:py-16'
+        }
+      >
+        <div
+          className={
+            props.portalLanding
+              ? 'tl-footer-top'
+              : 'flex flex-col justify-between gap-10 md:flex-row md:gap-16'
+          }
+        >
           {/* Brand column */}
-          <div className='shrink-0'>
-            <Link to='/' className='group flex items-center gap-2.5'>
+          <div className='tl-footer-brand shrink-0'>
+            <Link
+              to='/'
+              hash={props.portalLanding ? 'top' : undefined}
+              aria-label={props.portalLanding ? displayName : undefined}
+              className='tl-wordmark group flex items-center gap-2.5'
+            >
               <img
                 src={displayLogo}
-                alt={displayName}
-                className='size-7 rounded-lg object-contain'
+                alt={props.portalLanding ? '' : displayName}
+                className='tl-brand-logo size-7 rounded-lg object-contain'
               />
               <span className='text-sm font-semibold tracking-tight'>
-                {displayName}
+                {props.portalLanding && displayName === 'Token Land' ? (
+                  <>
+                    Token <b>Land</b>
+                  </>
+                ) : (
+                  displayName
+                )}
               </span>
             </Link>
-            <p className='text-muted-foreground/60 mt-3 max-w-[200px] text-xs leading-relaxed'>
-              {t('Powerful API Management Platform')}
-            </p>
+            {props.portalLanding ? (
+              <>
+                <p>{t('Make AI integration simpler.')}</p>
+                <p className='tl-footer-brand-note'>
+                  {t('Connect your ideas to more possibilities.')}
+                </p>
+              </>
+            ) : (
+              <p className='text-muted-foreground/60 mt-3 max-w-[200px] text-xs leading-relaxed'>
+                {portal.enabled
+                  ? t('One account. Access leading AI models.')
+                  : t('Powerful API Management Platform')}
+              </p>
+            )}
           </div>
 
           {/* Links columns */}
-          {isDemoSiteMode && (
-            <div className='grid grid-cols-3 gap-8 md:gap-16'>
-              {displayColumns.map((column, index) => (
-                <div key={index}>
-                  <p className='text-muted-foreground/50 mb-3 text-xs font-medium tracking-wider uppercase'>
-                    {t(column.title)}
-                  </p>
-                  <ul className='space-y-2.5'>
-                    {column.links.map((link, linkIndex) => (
-                      <li key={linkIndex}>
+          {(isDemoSiteMode || portal.enabled || props.columns) && (
+            <div
+              className={
+                props.portalLanding
+                  ? 'tl-footer-links'
+                  : 'grid grid-cols-3 gap-8 md:gap-16'
+              }
+            >
+              {displayColumns.map((column) => (
+                <div key={column.title}>
+                  {props.portalLanding ? (
+                    <strong>{t(column.title)}</strong>
+                  ) : (
+                    <p className='text-muted-foreground/50 mb-3 text-xs font-medium tracking-wider uppercase'>
+                      {t(column.title)}
+                    </p>
+                  )}
+                  <ul
+                    className={
+                      props.portalLanding ? 'tl-footer-list' : 'space-y-2.5'
+                    }
+                  >
+                    {column.links.map((link) => (
+                      <li key={link.href + (link.hash ?? '') + link.text}>
                         <FooterLinkItem link={link} />
                       </li>
                     ))}
@@ -292,15 +415,30 @@ export function Footer(props: FooterProps) {
 
         {/* Copyright + optional legal links inline on the left, project
             attribution on the right; wraps on narrow screens. */}
-        <div className='border-border/30 mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'>
-          <div className='text-muted-foreground/40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
+        <div
+          className={
+            props.portalLanding
+              ? 'tl-footer-bottom'
+              : 'border-border/30 mt-12 flex flex-col items-center justify-between gap-x-3 gap-y-2 border-t pt-6 sm:flex-row'
+          }
+        >
+          {props.portalLanding ? (
             <span>
-              &copy; {currentYear} {displayName}.{' '}
-              {props.copyright ?? t('footer.defaultCopyright')}
+              &copy; {currentYear} {displayName}
             </span>
-            <LegalLinks leadingSeparator />
-          </div>
-          <ProjectAttribution currentYear={currentYear} />
+          ) : (
+            <div className='text-muted-foreground/40 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:justify-start'>
+              <span>
+                &copy; {currentYear} {displayName}.{' '}
+                {props.copyright ?? t('footer.defaultCopyright')}
+              </span>
+              <LegalLinks leadingSeparator />
+            </div>
+          )}
+          <ProjectAttribution
+            currentYear={currentYear}
+            inline={props.portalLanding}
+          />
         </div>
       </div>
     </footer>

@@ -28,7 +28,12 @@ import type { UpdateOptionRequest, UpdatePasskeyDomainsRequest } from '../types'
 
 // Configuration keys that require status refresh
 const STATUS_RELATED_KEYS = new Set([
+  'portal_setting.enabled',
+  'portal_setting.membership_url',
+  'portal_setting.telegram_url',
+  'portal_setting.wechat_group_qrcode',
   'HeaderNavModules',
+  'general_setting.docs_link',
   'SidebarModulesAdmin',
   'Notice',
   'LogConsumeEnabled',

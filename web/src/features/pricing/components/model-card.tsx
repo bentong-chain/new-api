@@ -24,7 +24,7 @@ import { CopyButton } from '@/components/copy-button'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { getLobeIcon } from '@/lib/lobe-icon'
-import { cn } from '@/lib/utils'
+import { cn, truncateText } from '@/lib/utils'
 import { useSystemConfigStore } from '@/stores/system-config-store'
 
 import { DEFAULT_TOKEN_UNIT } from '../constants'
@@ -45,8 +45,11 @@ import type { PricingModel, PriceType, TokenUnit } from '../types'
 import { ModelBillingModeBadge } from './model-billing-mode-badge'
 import { ModelPerfBadge, type ModelPerfBadgeData } from './model-perf-badge'
 
+const PORTAL_DESCRIPTION_LIMIT = 46
+
 export interface ModelCardProps {
   model: PricingModel
+  appearance?: 'portal'
   onClick: (modelName: string) => void
   priceRate?: number
   usdExchangeRate?: number
@@ -231,8 +234,20 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     ]
     priceSummary = prices.map((price) => (
       <div key={price.type} className='flex min-w-0 flex-col gap-1'>
-        <span className='text-muted-foreground text-xs'>{price.label}</span>
-        <span className='font-mono text-sm font-semibold tabular-nums'>
+        <span
+          className={cn(
+            'text-muted-foreground text-xs',
+            props.appearance === 'portal' && 'tl-price-label'
+          )}
+        >
+          {price.label}
+        </span>
+        <span
+          className={cn(
+            'font-mono text-sm font-semibold tabular-nums',
+            props.appearance === 'portal' && 'tl-price-value'
+          )}
+        >
           {formatPrice(
             model,
             price.type,
@@ -266,6 +281,49 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
           </span>
         </span>
       </div>
+    )
+  }
+
+  if (props.appearance === 'portal') {
+    const description =
+      props.model.description || t('No description available.')
+    const previewLength = [...description]
+      .slice(0, PORTAL_DESCRIPTION_LIMIT)
+      .join('').length
+    const preview = truncateText(description, previewLength)
+
+    return (
+      <article className='tl-model'>
+        <div className='tl-model-top'>
+          <div className='tl-model-symbol' aria-hidden>
+            {modelIcon || initial}
+          </div>
+          {(tags[0] || props.model.vendor_name) && (
+            <span className='tl-model-tag'>
+              {tags[0] || props.model.vendor_name}
+            </span>
+          )}
+        </div>
+        <h3>{props.model.model_name}</h3>
+        <p
+          className='tl-model-description break-words'
+          title={preview !== description ? description : undefined}
+        >
+          {preview}
+        </p>
+        <div className='tl-price-pair' role='group' aria-label={t('Pricing')}>
+          {priceSummary}
+        </div>
+        <div className='tl-model-bottom'>
+          <ModelBillingModeBadge model={props.model} appearance='caption' />
+          <button
+            type='button'
+            onClick={() => props.onClick(props.model.model_name)}
+          >
+            {t('View details')} <span aria-hidden>↗</span>
+          </button>
+        </div>
+      </article>
     )
   }
 

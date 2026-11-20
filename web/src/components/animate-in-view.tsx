@@ -16,9 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useRef, useEffect, type ReactNode } from 'react'
-
-import { cn } from '@/lib/utils'
+import { useRef, useLayoutEffect, type ReactNode } from 'react'
 
 interface AnimateInViewProps {
   children: ReactNode
@@ -41,42 +39,47 @@ export function AnimateInView(props: AnimateInViewProps) {
 
   const ref = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current
-    if (!el) return
+    if (!el || typeof IntersectionObserver !== 'function') return
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
 
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (mq.matches) {
-      el.classList.remove('opacity-0')
-      el.classList.add(`landing-animate-${animation}`)
-      return
-    }
-
+    const pendingClass = 'landing-animation-pending'
+    const animationClass = `landing-animate-${animation}`
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          el.classList.remove('opacity-0')
-          el.classList.add(`landing-animate-${animation}`)
+          el.classList.remove(pendingClass)
+          if (!el.contains(document.activeElement)) {
+            el.classList.add(animationClass)
+          }
           if (once) observer.unobserve(el)
-        } else if (!once) {
-          el.classList.add('opacity-0')
-          el.classList.remove(`landing-animate-${animation}`)
+        } else if (!once && !el.contains(document.activeElement)) {
+          el.classList.add(pendingClass)
+          el.classList.remove(animationClass)
         }
       },
       { threshold, rootMargin: '0px 0px -40px 0px' }
     )
+    const onFocus = () => {
+      el.classList.remove(pendingClass, animationClass)
+      if (once) observer.unobserve(el)
+    }
 
+    el.classList.add(pendingClass)
     observer.observe(el)
-    return () => observer.disconnect()
+    el.addEventListener('focusin', onFocus)
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('focusin', onFocus)
+      el.classList.remove(pendingClass, animationClass)
+    }
   }, [threshold, once, animation])
 
   return (
     <Tag
       ref={ref as never}
-      className={cn(
-        'opacity-0 will-change-[transform,opacity]',
-        props.className
-      )}
+      className={props.className}
       style={{ animationDelay: delay ? `${delay}ms` : undefined }}
     >
       {props.children}

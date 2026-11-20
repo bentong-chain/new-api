@@ -88,6 +88,48 @@ afterEach(() => {
 })
 
 describe('model cards', () => {
+  it('shows live input and output prices in the portal card and opens the model details', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    render(
+      <ModelCard
+        model={pricingModel()}
+        onClick={onClick}
+        tokenUnit='M'
+        appearance='portal'
+      />
+    )
+
+    const prices = within(screen.getByRole('group', { name: 'Pricing' }))
+    expect(prices.getByText('Input')).toBeVisible()
+    expect(prices.getByText('Output')).toBeVisible()
+    expect(prices.getAllByText('/ 1M')).toHaveLength(2)
+    await user.click(screen.getByRole('button', { name: /View details/ }))
+    expect(onClick).toHaveBeenCalledWith('example-model')
+  })
+
+  it('truncates the portal description after 46 characters', () => {
+    const atLimit = `${'模'.repeat(45)}🚀`
+    const onClick = vi.fn()
+    const { rerender } = render(
+      <ModelCard
+        model={pricingModel({ description: atLimit })}
+        onClick={onClick}
+        appearance='portal'
+      />
+    )
+    expect(screen.getByText(atLimit)).toBeVisible()
+    const longDescription = `${atLimit}型`
+    const model = pricingModel({ description: longDescription })
+    rerender(<ModelCard model={model} onClick={onClick} appearance='portal' />)
+    expect(screen.getByText(`${atLimit}...`)).toHaveAttribute(
+      'title',
+      longDescription
+    )
+    rerender(<ModelCard model={model} onClick={onClick} />)
+    expect(screen.getByText(longDescription)).toBeVisible()
+  })
+
   it('shows separate generic and image cache prices including a free image cache', () => {
     render(
       <CachedPriceCell

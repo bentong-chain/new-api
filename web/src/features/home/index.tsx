@@ -23,10 +23,13 @@ import { PublicLayout } from '@/components/layout'
 import { Footer } from '@/components/layout/components/footer'
 import { RichContent } from '@/components/rich-content'
 import { useTheme } from '@/context/theme-provider'
+import { resolvePortalConfig } from '@/features/portal/config'
+import { useStatus } from '@/hooks/use-status'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import { PortalHome } from './components/portal-home'
 import { useHomePageContent } from './hooks'
 
 export function Home() {
@@ -36,6 +39,8 @@ export function Home() {
   const { auth } = useAuthStore()
   const isAuthenticated = !!auth.user
   const { content, isLoaded, isUrl } = useHomePageContent()
+  const { status, loading: statusLoading } = useStatus()
+  const portal = resolvePortalConfig(status?.portal)
 
   const syncIframePreferences = useCallback(() => {
     try {
@@ -58,7 +63,7 @@ export function Home() {
     }
   }, [isUrl, syncIframePreferences])
 
-  if (!isLoaded) {
+  if (!isLoaded || (!content && statusLoading)) {
     return (
       <PublicLayout showMainContainer={false}>
         <main className='flex min-h-screen items-center justify-center'>
@@ -71,7 +76,7 @@ export function Home() {
   if (content) {
     if (isUrl) {
       return (
-        <PublicLayout showMainContainer={false}>
+        <PublicLayout showMainContainer={false} showFooter={false}>
           {/*
             allow-top-navigation-by-user-activation: the custom home page URL is
             admin-configured (trusted); this lets its target="_top" nav/menu links
@@ -96,7 +101,7 @@ export function Home() {
 
     if (contentIsHtml) {
       return (
-        <PublicLayout showMainContainer={false}>
+        <PublicLayout showMainContainer={false} showFooter={false}>
           <RichContent
             mode='html'
             htmlVariant='isolated'
@@ -108,7 +113,7 @@ export function Home() {
     }
 
     return (
-      <PublicLayout>
+      <PublicLayout showFooter={false}>
         <div className='mx-auto max-w-6xl px-4 py-8'>
           <RichContent
             mode='markdown'
@@ -116,6 +121,14 @@ export function Home() {
             className='custom-home-content'
           />
         </div>
+      </PublicLayout>
+    )
+  }
+
+  if (portal.enabled) {
+    return (
+      <PublicLayout showMainContainer={false} portalLanding>
+        <PortalHome signedIn={isAuthenticated} />
       </PublicLayout>
     )
   }

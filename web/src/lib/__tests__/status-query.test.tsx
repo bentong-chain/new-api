@@ -30,6 +30,7 @@ import {
 import {
   STATUS_QUERY_KEY,
   ensureStatus,
+  mapStatusDataToConfig,
   statusQueryOptions,
 } from '@/lib/status-query'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -262,4 +263,25 @@ describe('module guard status freshness', () => {
       })
     }
   )
+})
+
+describe('site branding defaults', () => {
+  test('uses Token Land branding when the server omits branding options', () => {
+    expect(mapStatusDataToConfig({})).toMatchObject({
+      systemName: 'Token Land',
+      logo: '/token-land.png',
+    })
+  })
+
+  test('preserves branding explicitly configured by the administrator', () => {
+    expect(
+      mapStatusDataToConfig({
+        system_name: 'Custom site',
+        logo: '/custom-logo.png',
+      })
+    ).toMatchObject({
+      systemName: 'Custom site',
+      logo: '/custom-logo.png',
+    })
+  })
 })

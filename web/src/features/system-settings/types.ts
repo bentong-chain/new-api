@@ -141,6 +141,10 @@ export type SystemTaskFilters = {
 }
 
 export type SiteSettings = {
+  'portal_setting.enabled': boolean
+  'portal_setting.membership_url': string
+  'portal_setting.telegram_url': string
+  'portal_setting.wechat_group_qrcode': string
   Notice: string
   SystemName: string
   Logo: string
