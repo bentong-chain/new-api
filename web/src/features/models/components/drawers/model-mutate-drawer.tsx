@@ -500,6 +500,29 @@ export function ModelMutateDrawer(props: {
 
                       <FormField
                         control={form.control}
+                        name='example_api_base_url'
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t('API example base URL')}</FormLabel>
+                            <FormControl>
+                              <Input
+                                type='url'
+                                placeholder='https://api.example.com/v1'
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormDescription>
+                              {t(
+                                'Used in this model’s code samples. Leave blank to use the site’s default address.'
+                              )}
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
                         name='endpoints'
                         render={({ field }) => (
                           <FormItem>

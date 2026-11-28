@@ -521,6 +521,10 @@ describe('metadata editing', () => {
     expect(vendorInput).toHaveValue('Another vendor')
     await user.clear(description)
     await user.type(description, 'Updated metadata')
+    await user.type(
+      screen.getByLabelText('API example base URL'),
+      'https://api.opc365.online/v1'
+    )
     await user.click(
       screen.getByRole('button', { name: /Update Model|Save metadata/ })
     )
@@ -531,6 +535,7 @@ describe('metadata editing', () => {
     expect(put.mock.calls.every(([url]) => url === '/api/models/')).toBe(true)
     expect(put.mock.calls[0][1]).toMatchObject({
       description: 'Updated metadata',
+      example_api_base_url: 'https://api.opc365.online/v1',
       icon: '',
       model_name: 'example-model',
       vendor_id: 4,
