@@ -186,6 +186,31 @@ describe('Model pricing pages', () => {
     }
   })
 
+  it.each([
+    {
+      exampleApiBaseUrl: 'https://api.opc365.online/proxy',
+      expectedUrl: 'https://api.opc365.online/proxy/v1',
+    },
+    {
+      exampleApiBaseUrl: undefined,
+      expectedUrl: 'https://tokenland.cc/v1',
+    },
+  ])(
+    'shows and copies $expectedUrl in the API example tab',
+    async ({ exampleApiBaseUrl, expectedUrl }) => {
+      const user = userEvent.setup()
+      await renderPricing({ path: '/pricing/sample-chat', exampleApiBaseUrl })
+      await user.click(await screen.findByRole('tab', { name: 'API' }))
+      const panel = within(await screen.findByRole('tabpanel', { name: 'API' }))
+      const apiTab = panel.getByRole('tab', { name: 'API' })
+      await user.click(apiTab)
+      expect(apiTab).toHaveAttribute('aria-selected', 'true')
+      expect(panel.getByText(expectedUrl, { exact: true })).toBeVisible()
+      await user.click(panel.getByRole('button', { name: 'Copy URL' }))
+      expect(await navigator.clipboard.readText()).toBe(expectedUrl)
+    }
+  )
+
   it('omits request limits from model API details', async () => {
     const user = userEvent.setup()
     await renderPricing({ path: '/pricing/sample-chat' })

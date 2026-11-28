@@ -25,12 +25,13 @@ import {
   CodeBlock,
   CodeBlockCopyButton,
 } from '@/components/ai-elements/code-block'
+import { CopyButton } from '@/components/copy-button'
 import {
   StaticDataTable,
   staticDataTableClassNames as tableStyles,
 } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   PORTAL_API_BASE_URL,
   resolvePortalConfig,
@@ -54,8 +55,10 @@ import type { PricingModel } from '../types'
 // provider-shaped (OpenAI vs Anthropic vs Gemini, etc.).
 
 type Lang = 'curl' | 'python' | 'typescript' | 'javascript'
+type SampleTab = 'api' | Lang
 
-const LANG_LABELS: Record<Lang, string> = {
+const SAMPLE_TAB_LABELS: Record<SampleTab, string> = {
+  api: 'API',
   curl: 'cURL',
   python: 'Python',
   typescript: 'TypeScript',
@@ -477,7 +480,7 @@ function CodeSamplesSection(props: {
   const [endpointType, setEndpointType] = useState<string>(
     endpoints[0]?.type ?? ''
   )
-  const [lang, setLang] = useState<Lang>('curl')
+  const [sampleTab, setSampleTab] = useState<SampleTab>('curl')
 
   const activeEndpoint = useMemo(() => {
     return endpoints.find((e) => e.type === endpointType) ?? endpoints[0]
@@ -487,63 +490,92 @@ function CodeSamplesSection(props: {
     return null
   }
 
-  const code = buildSample(lang, activeEndpoint.type, {
-    baseUrl,
-    apiKeyEnv: 'NEW_API_KEY',
-    modelName: props.model.model_name || '',
-    endpointType: activeEndpoint.type,
-    endpointPath: activeEndpoint.path,
-  })
+  const usesUnversionedBaseUrl =
+    activeEndpoint.type === 'anthropic' || activeEndpoint.type === 'gemini'
+  const apiBaseUrl = usesUnversionedBaseUrl ? baseUrl : `${baseUrl}/v1`
 
   return (
     <section>
       <SectionTitle icon={ScrollText}>{t('Code samples')}</SectionTitle>
 
-      <div className='flex flex-wrap items-center gap-2'>
-        {endpoints.length > 1 && (
-          <Tabs value={endpointType} onValueChange={setEndpointType}>
-            <TabsList className='bg-muted/40 h-8 p-0.5'>
-              {endpoints.map((ep) => (
-                <TabsTrigger
-                  key={ep.type}
-                  value={ep.type}
-                  className='h-7 px-2.5 text-xs'
-                >
-                  {ep.type}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
-        )}
+      <Tabs
+        value={sampleTab}
+        onValueChange={(value) => setSampleTab(value as SampleTab)}
+        className='gap-0'
+      >
+        <div className='flex flex-wrap items-center gap-2'>
+          {endpoints.length > 1 && (
+            <Tabs value={endpointType} onValueChange={setEndpointType}>
+              <TabsList className='bg-muted/40 h-8 p-0.5'>
+                {endpoints.map((ep) => (
+                  <TabsTrigger
+                    key={ep.type}
+                    value={ep.type}
+                    className='h-7 px-2.5 text-xs'
+                  >
+                    {ep.type}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
 
-        <Tabs
-          value={lang}
-          onValueChange={(v) => setLang(v as Lang)}
-          className='ml-auto'
-        >
-          <TabsList className='bg-muted/40 h-8 p-0.5'>
-            {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
-              <TabsTrigger key={l} value={l} className='h-7 px-2.5 text-xs'>
-                {LANG_LABELS[l]}
+          <TabsList
+            aria-label={t('Code samples')}
+            className='bg-muted/40 ml-auto h-8 p-0.5'
+          >
+            {Object.entries(SAMPLE_TAB_LABELS).map(([value, label]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className='h-7 px-2.5 text-xs'
+              >
+                {label}
               </TabsTrigger>
             ))}
           </TabsList>
-        </Tabs>
-      </div>
+        </div>
 
-      <div className='mt-3'>
-        <CodeBlock code={code} language={LANG_HIGHLIGHT[lang]}>
-          <CodeBlockCopyButton />
-        </CodeBlock>
-      </div>
+        <TabsContent value='api' className='mt-3'>
+          <div className='bg-muted/20 flex items-center justify-between gap-3 rounded-lg border p-3'>
+            <div className='min-w-0'>
+              <p className='text-muted-foreground mb-1 text-xs'>
+                {t('API Base URL')}
+              </p>
+              <code className='block text-sm break-all select-all'>
+                {apiBaseUrl}
+              </code>
+            </div>
+            <CopyButton value={apiBaseUrl} size='sm' aria-label={t('Copy URL')}>
+              {t('Copy')}
+            </CopyButton>
+          </div>
+        </TabsContent>
 
-      <p className='text-muted-foreground mt-2 text-xs'>
-        {t('Replace')}{' '}
-        <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
-          {'<YOUR_API_KEY>'}
-        </code>{' '}
-        {t('with the API key from your token settings.')}
-      </p>
+        {sampleTab !== 'api' && (
+          <TabsContent value={sampleTab} className='mt-3'>
+            <CodeBlock
+              code={buildSample(sampleTab, activeEndpoint.type, {
+                baseUrl,
+                apiKeyEnv: 'NEW_API_KEY',
+                modelName: props.model.model_name || '',
+                endpointType: activeEndpoint.type,
+                endpointPath: activeEndpoint.path,
+              })}
+              language={LANG_HIGHLIGHT[sampleTab]}
+            >
+              <CodeBlockCopyButton />
+            </CodeBlock>
+            <p className='text-muted-foreground mt-2 text-xs'>
+              {t('Replace')}{' '}
+              <code className='bg-muted rounded px-1 py-0.5 font-mono text-[11px]'>
+                {'<YOUR_API_KEY>'}
+              </code>{' '}
+              {t('with the API key from your token settings.')}
+            </p>
+          </TabsContent>
+        )}
+      </Tabs>
     </section>
   )
 }
