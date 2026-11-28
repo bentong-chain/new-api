@@ -52,6 +52,7 @@ async function renderPricing(
     path?: string
     portalEnabled?: boolean
     failFirstRequest?: boolean
+    exampleApiBaseUrl?: string
   } = {}
 ) {
   const status = {
@@ -82,6 +83,7 @@ async function renderPricing(
                 completion_ratio: 1,
                 enable_groups: ['default'],
                 supported_endpoint_types: ['openai'],
+                example_api_base_url: options.exampleApiBaseUrl,
               },
             ],
             vendors: [],
@@ -165,6 +167,23 @@ describe('Model pricing pages', () => {
       )
     )
     expect(panel).not.toHaveTextContent('http://localhost:3000')
+  })
+
+  it('uses the model example base URL in each code sample language', async () => {
+    const user = userEvent.setup()
+    await renderPricing({
+      path: '/pricing/sample-chat',
+      exampleApiBaseUrl: 'https://api.opc365.online/proxy',
+    })
+    await user.click(await screen.findByRole('tab', { name: 'API' }))
+    const panel = await screen.findByRole('tabpanel', { name: 'API' })
+    expect(panel).toHaveTextContent(
+      'https://api.opc365.online/proxy/v1/chat/completions'
+    )
+    for (const language of ['Python', 'TypeScript', 'JavaScript']) {
+      await user.click(within(panel).getByRole('tab', { name: language }))
+      expect(panel).toHaveTextContent('https://api.opc365.online/proxy/v1')
+    }
   })
 
   it('omits request limits from model API details', async () => {

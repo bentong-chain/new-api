@@ -78,6 +78,40 @@ func pricingEndpointTypesFromPricing(pricings []Pricing) map[string][]constant.E
 	return byModel
 }
 
+func TestPricingUsesOnlyTheConfiguredModelsExampleAPIBaseURL(t *testing.T) {
+	resetPricingEndpointTestTables(t)
+	require.NoError(t, DB.AutoMigrate(&Option{}))
+	insertPricingEndpointChannel(t, 104, constant.ChannelTypeOpenAI, dto.ChannelOtherSettings{})
+	insertPricingEndpointAbility(t, 104, "cn-model")
+	insertPricingEndpointAbility(t, 104, "default-model")
+
+	baseURL := "https://api.opc365.online/proxy/v1/"
+	metadata := Model{ModelName: "cn-model", Status: 1, ExampleAPIBaseURL: &baseURL}
+	require.NoError(t, metadata.Insert())
+
+	gotURLs := func() map[string]string {
+		InvalidatePricingCache()
+		result := make(map[string]string)
+		for _, pricing := range GetPricing() {
+			result[pricing.ModelName] = pricing.ExampleAPIBaseURL
+		}
+		return result
+	}
+	InitChannelCache()
+	want := map[string]string{"cn-model": "https://api.opc365.online/proxy", "default-model": ""}
+	assert.Equal(t, want, gotURLs())
+
+	metadata.ExampleAPIBaseURL = nil
+	require.NoError(t, metadata.Update())
+	assert.Equal(t, want, gotURLs())
+
+	empty := ""
+	metadata.ExampleAPIBaseURL = &empty
+	require.NoError(t, metadata.Update())
+	want["cn-model"] = ""
+	assert.Equal(t, want, gotURLs())
+}
+
 func TestPricingAdvancedCustomUsesConfiguredEndpointTypes(t *testing.T) {
 	resetPricingEndpointTestTables(t)
 

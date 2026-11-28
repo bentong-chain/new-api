@@ -2,6 +2,8 @@ package model
 
 import (
 	"errors"
+	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -40,6 +42,7 @@ type Model struct {
 	Tags               string         `json:"tags,omitempty" gorm:"type:varchar(255)"`
 	VendorID           int            `json:"vendor_id,omitempty" gorm:"index"`
 	Endpoints          string         `json:"endpoints,omitempty" gorm:"type:text"`
+	ExampleAPIBaseURL  *string        `json:"example_api_base_url,omitempty" gorm:"column:example_api_base_url;type:text"`
 	SupportedEndpoints []string       `json:"supported_endpoints,omitempty" gorm:"-"`
 	Status             int            `json:"status" gorm:"default:1"`
 	SyncOfficial       int            `json:"sync_official" gorm:"default:1"`
@@ -234,6 +237,9 @@ func SearchModelsWithChannels(keyword, vendor, status, syncOfficial string, offs
 }
 
 func (mi *Model) Insert() error {
+	if err := mi.normalizeExampleAPIBaseURL(); err != nil {
+		return err
+	}
 	return metadataTransaction(func(tx *gorm.DB) error {
 		if err := validateModelVendor(tx, mi.VendorID); err != nil {
 			return err
@@ -259,14 +265,42 @@ func IsModelNameDuplicated(id int, name string) (bool, error) {
 }
 
 func (mi *Model) Update() error {
+	if err := mi.normalizeExampleAPIBaseURL(); err != nil {
+		return err
+	}
 	return metadataTransaction(func(tx *gorm.DB) error {
 		if err := validateModelVendor(tx, mi.VendorID); err != nil {
 			return err
 		}
 		mi.UpdatedTime = common.GetTimestamp()
+		fields := []string{"model_name", "description", "icon", "tags", "vendor_id", "endpoints", "status", "sync_official", "name_rule", "updated_time"}
+		if mi.ExampleAPIBaseURL != nil {
+			fields = append(fields, "example_api_base_url")
+		}
 		return tx.Model(&Model{}).Where("id = ?", mi.Id).
-			Select("model_name", "description", "icon", "tags", "vendor_id", "endpoints", "status", "sync_official", "name_rule", "updated_time").Updates(mi).Error
+			Select(fields).Updates(mi).Error
 	})
+}
+
+// The base URL is embedded in shell and SDK examples.
+var exampleBaseURLPattern = regexp.MustCompile(`^https://([a-zA-Z0-9.-]+|\[[a-fA-F0-9:.]+\])(:[0-9]+)?(/[a-zA-Z0-9._~/-]*)?$`)
+
+func (mi *Model) normalizeExampleAPIBaseURL() error {
+	if mi.ExampleAPIBaseURL == nil {
+		return nil
+	}
+	value := strings.TrimSpace(*mi.ExampleAPIBaseURL)
+	if value != "" {
+		parsed, err := url.Parse(value)
+		if err != nil || !exampleBaseURLPattern.MatchString(value) || parsed.Hostname() == "" {
+			return errors.New("Enter a valid HTTPS API example base URL")
+		}
+		path := strings.TrimRight(parsed.Path, "/")
+		parsed.Path = strings.TrimRight(strings.TrimSuffix(path, "/v1"), "/")
+		value = parsed.String()
+	}
+	mi.ExampleAPIBaseURL = &value
+	return nil
 }
 
 func (mi *Model) Delete() error {

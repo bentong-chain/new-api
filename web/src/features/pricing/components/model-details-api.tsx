@@ -443,7 +443,9 @@ function CodeSamplesSection(props: {
   const { t } = useTranslation()
   const { status } = useStatus()
 
+  const modelBaseUrl = props.model.example_api_base_url
   const baseUrl = useMemo(() => {
+    if (modelBaseUrl) return modelBaseUrl
     if (resolvePortalConfig(status?.portal).enabled) return PORTAL_API_BASE_URL
 
     const candidate =
@@ -456,7 +458,7 @@ function CodeSamplesSection(props: {
     }
     if (typeof window !== 'undefined') return window.location.origin
     return 'https://api.example.com'
-  }, [status])
+  }, [modelBaseUrl, status])
 
   const endpoints = useMemo(() => {
     const types = props.model.supported_endpoint_types || []

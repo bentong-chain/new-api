@@ -36,6 +36,19 @@ export const modelFormSchema = z.object({
   tags: z.array(z.string()).default([]),
   vendor_id: z.number(),
   endpoints: z.string().default(''),
+  example_api_base_url: z
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        !value ||
+        (/^https:\/\/([a-zA-Z0-9.-]+|\[[a-fA-F0-9:.]+\])(:[0-9]+)?(\/[a-zA-Z0-9._~/-]*)?$/.test(
+          value
+        ) &&
+          URL.canParse(value)),
+      'Enter a valid HTTPS API example base URL'
+    )
+    .default(''),
   name_rule: z.number().min(0).max(3).default(0),
   status: z.boolean().default(true),
   sync_official: z.boolean().default(true),
@@ -52,6 +65,7 @@ export const MODEL_FORM_DEFAULT_VALUES: ModelFormValues = {
   tags: [],
   vendor_id: 0,
   endpoints: '',
+  example_api_base_url: '',
   name_rule: 0,
   status: true,
   sync_official: true,
@@ -92,6 +106,7 @@ export function transformModelToFormDefaults(model: Model): ModelFormValues {
     tags: parseTagsFromUtils(model.tags),
     vendor_id: model.vendor_id ?? 0,
     endpoints: model.endpoints || '',
+    example_api_base_url: model.example_api_base_url ?? '',
     name_rule: model.name_rule || 0,
     status: model.status === 1,
     sync_official: model.sync_official === 1,
@@ -114,6 +129,7 @@ export function transformFormDataToModelPayload(
     tags: formatTagsArray(formData.tags),
     vendor_id: formData.vendor_id,
     endpoints: formData.endpoints || '',
+    example_api_base_url: formData.example_api_base_url.trim(),
     name_rule: formData.name_rule,
     status: formData.status ? 1 : 0,
     sync_official: formData.sync_official ? 1 : 0,
